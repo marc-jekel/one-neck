@@ -1,0 +1,19 @@
+#!/bin/bash
+# Copies index.html from the GitHub repository to the web folder when it has changed.
+set -euo pipefail
+REPO="${REPO:-https://github.com/marc-jekel/one-neck.git}"
+WORK="${WORK:-/var/lib/one-neck}"
+APP="${APP:-/srv/shiny-server/sample-apps/one_neck}"
+exec 9>"$WORK/lock"; flock -n 9 || exit 0
+export GIT_TERMINAL_PROMPT=0
+[ -d "$WORK/repo/.git" ] || timeout 60 git clone -q --depth 1 --branch main "$REPO" "$WORK/repo"
+cd "$WORK/repo"
+timeout 60 git fetch -q --depth 1 origin main
+git reset -q --hard FETCH_HEAD
+cmp -s index.html "$APP/index.html" && exit 0
+# never replace the app with an empty or broken file
+[ ! -L index.html ] && [ "$(stat -c %s index.html)" -gt 10000 ] && grep -q "One neck" index.html && tail -c 200 index.html | grep -q "</script>\|</html>" \
+  || { echo "$(date '+%F %T') new file looks broken, kept the old one"; exit 1; }
+[ -e "$APP/index.html" ] && cp -p "$APP/index.html" "$WORK/previous.html"
+cp index.html "$APP/.index.new"; chmod 644 "$APP/.index.new"; mv -f "$APP/.index.new" "$APP/index.html"
+echo "$(date '+%F %T') updated to $(git rev-parse --short HEAD)"
