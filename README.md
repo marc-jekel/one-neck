@@ -1,6 +1,6 @@
 # One Neck, Guitar Scales
 
-An interactive guitar neck for scales in A: pentatonic, blues, minor, harmonic minor and major, with fingerings and a practice mode.
+An interactive guitar neck for pentatonic, blues, minor, harmonic minor and major scales in all twelve keys, with fingerings, a practice mode and a side-by-side comparison.
 
 Live: https://apps.marc-jekel.de/one_neck/
 
