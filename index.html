@@ -71,7 +71,7 @@ text{font:700 14px system-ui,sans-serif;text-anchor:middle;dominant-baseline:cen
 <div id="cmp" hidden><div class="ch"><div><select id="ca" aria-label="Left scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1" selected>Minor</option><option value="3">Harmonic minor</option><option value="2">Major</option><option value="5">Harmonic major</option></select><p id="na"></p></div><div><select id="cc" aria-label="Right scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1">Minor</option><option value="3">Harmonic minor</option><option value="2" selected>Major</option><option value="5">Harmonic major</option></select><p id="nc"></p></div></div><div id="rows"></div></div>
 <div id="five"></div>
 <div id="seven" hidden></div>
-<footer>Updated <time id="upd" datetime="2026-12-29T11:48Z"></time></footer>
+<footer>Updated <time id="upd" datetime="2026-12-30T07:48Z"></time></footer>
 <script>
 {
 // lives through a change of key: settings, sound
@@ -201,7 +201,9 @@ const PAT=()=>{const k=size(),d=k===7;return[[d?'3rds':'Skip one note',[0,2]],[d
 // phrases: name, steps (or a function that writes the whole line from the root indexes), 0, moves by
 ['Question and answer',qa],['Leap up, walk back',[0,4,3,2]],['Above, below, land',[2,0,1]],['Jazz cell 1 2 3 5',[0,1,2,4]],['Running fives',[0,1,2,3,4]],['Pedal note',pedal],d?['7th chord, walk home',[0,2,4,6,5,4,3,2],0,2]:null,d?['Chords in a circle',circle]:null,...arps(),['Note by note',whole],
 // fast runs, ids 26 to 28: name, steps, 0, moves by, notes per beat. One group fills one beat
-['Cascading fives',[0,1,2,3,4],0,1,5],['Cascading sixes',[0,1,2,3,4,5],0,1,6],['Wide arpeggios',k===7?[0,4,9]:cur===6?[0,4,8]:k===6?[0,4,7]:[0,3,6],0,1,3],is3(cur)?null:['Travelling run',[0,1,2,3,4],0,1,5],['String skipping',skip,0,0,4],['Switchback fives',[0,1,2,3,4],1,1,5]]};
+['Cascading fives',[0,1,2,3,4],0,1,5],['Cascading sixes',[0,1,2,3,4,5],0,1,6],['Wide arpeggios',k===7?[0,4,9]:cur===6?[0,4,8]:k===6?[0,4,7]:[0,3,6],0,1,3],is3(cur)?null:['Travelling run',[0,1,2,3,4],0,1,5],['String skipping',skip,0,0,4],['Switchback fives',[0,1,2,3,4],1,1,5],
+// lines, ids 32 to 35: short licks with a shape of their own; the last number is notes per beat
+['Fives against four',against,0,0,4],[7,11,0,2].every(x=>SCALE[cur].includes(x))?['Pentatonic switch',swap,0,0,5]:null,d?['Open chord line',opens,0,0,2]:null,['Run with a landing',landing,0,0,5]]};
 // string skipping, id 30: a string, then the next but one, then one string on
 const skip=(N,R,ns)=>{const on=t=>ns.flatMap((n,i)=>n.s===t?[i]:[]),u=[],w=[];for(let t=0;t<4;t++){const a=on(t),b=on(t+2);if(a.length&&b.length){u.push(a,b);w.unshift([...b].reverse(),[...a].reverse())}}return[u,w]};
 // travelling run, id 29: low strings in the lowest chosen position, high strings in the highest.
@@ -211,6 +213,16 @@ const lo=lowest(...Z[zs[0]]),hi=lowest(...Z[zs[zs.length-1]]),L=[...P.keys()].so
 const move=(a,b)=>{const d=b.h-a.h;if(b.s===a.s)return b.f===a.f?99:d===0?(b.g>a.g?0:99):b.g===a.g&&a.x===b.x&&d>1&&d<4?.7+(b.g%2?0:.5):99;return d===0?0:Math.abs(d)===1?1:99};
 let B=null;L.forEach((m,i)=>{const want=lo+(hi-lo)*i/(L.length-1);B=P.get(m).map(n=>{const own=n.x+Math.abs(n.h-want)*.3+(n.h<0?9:0);if(!B)return{n,c:own,p:null};const b=B.map(e=>({e,c:e.c+move(e.n,n)})).reduce((x,y)=>y.c<x.c?y:x);return{n,c:b.c+own,p:b.e}})});
 let e=B.reduce((x,y)=>y.c<x.c?y:x);const out=[];for(;e;e=e.p)out.unshift(e.n);return out};
+// the same five notes over and over, counted in four: the accent wanders through them
+const against=N=>{const five=[0,1,2,3,4],rep=g=>[g,g,g,g];return[rep(five),rep(five.map(x=>N-1-x))]};
+// five notes of the minor pentatonic on the root, then the same spot in the one a fifth higher (in A: C turns into B)
+const swap=(N,R,ns)=>{const of=q=>ns.flatMap((n,i)=>q.includes(n.m%12)?[i]:[]),a=of([9,0,2,4,7]),b=of([4,7,9,11,2]),u=[],w=[];
+for(let j=0;j+5<=a.length;j+=2){const k=b.findIndex(x=>x>=a[j]);if(k<0||k+5>b.length)break;u.push(a.slice(j,j+5),b.slice(k,k+5))}
+const A=[...a].reverse(),B=[...b].reverse();for(let j=0;j+5<=A.length;j+=2){const k=B.findIndex(x=>x<=A[j]);if(k<0||k+5>B.length)break;w.push(A.slice(j,j+5),B.slice(k,k+5))}return[u,w]};
+// root, fifth, tenth of three chords and home again
+const opens=(N,R)=>{const ch={1:[0,5,6,0],3:[0,5,4,0]}[cur]||[0,3,4,0],up=[];let last=-1;for(const c of ch){let i=[R[0]+c-7,R[0]+c,R[0]+c+7].filter(x=>x>=0&&x+9<N);if(!i.length)continue;i=i.find(x=>x>last)??i[0];last=i;up.push(i)}return[up.map(i=>[i,i+4,i+9,i+4]),up.map(i=>[i+9,i+4,i,i+4])]};
+// three falling fives that come to rest on the root; 'h' lets the note ring on
+const landing=(N,R)=>{const end=g=>{const e=g[g.length-1][4],a=R.reduce((q,i)=>Math.abs(i-e)<Math.abs(q-e)?i:q),h=Array(9).fill('h');g.push(a===e?['h',...h]:[a,...h]);return g},u=[0,1,2].map(i=>[0,1,2,3,4].map(x=>i+x));return[end(u),end(u.slice(0,3).map(g=>g.map(x=>N-1-x)))]};
 // the plain scale, id 25
 const whole=N=>{const u=[...Array(N).keys()];return[[u],[[...u].reverse()]]};
 // chords made from the scale: every other note, named by the size of the steps; id 17 is always the chord on A
@@ -232,9 +244,9 @@ const all=[up,down,[...up,...(plain?down.map(g=>g.slice(1,-1)):ch?down.map(g=>g.
 if(line){const g=all[all.length-1],e=g[g.length-1],H=ch?ns.flatMap((n,i)=>n.m%12===ch[0]?[i]:[]):R,a=H.reduce((q,i)=>Math.abs(i-e)<Math.abs(q-e)?i:q);if(a!==e)all.push([a])}
 if(go)D.forEach((d,i)=>{const f=d.f+isUp(d.pc,cur),n=ns.find(n=>n.s===d.s&&n.f===f);if(n)tell(G[i],nt((d.pc+isUp(d.pc,cur))%12,MJ(cur)),n.g)});
 if(go)ns.forEach((n,i)=>{const o=ns[i+1];if(o&&o.s===n.s&&o.g===n.g){const a=X(n.f)+20,b=X(o.f)-20,y=Y(n.s);$('neck').insertAdjacentHTML('beforeend',`<g class="sl"><path d="M${a} ${y}H${b}"/><text x="${(a+b)/2}" y="${y-13}">slide</text></g>`)}});
-pr.seq=all.flatMap(g=>g.map((x,j)=>({...ns[x],st:j===0})));pr.per=beat||(Array.isArray(st)&&st.length===3&&!line?3:2);pr.at=0;
+let held=0;pr.seq=all.flatMap(g=>g.map((x,j)=>x==='h'?{...ns[held],hold:true}:{...ns[held=x],st:j===0}));pr.per=beat||(Array.isArray(st)&&st.length===3&&!line?3:2);pr.at=0;
 D.forEach((d,i)=>G[i].classList.toggle('soft',G[i].style.opacity==='1'&&(go?!ns.some(n=>n.s===d.s&&n.f===d.f+isUp(d.pc,cur)):!!ch&&!ch.includes((d.pc+isUp(d.pc,cur))%12))));
-const opt=(a,b)=>P.map((x,i)=>x&&i>=a&&i<b?`<option value="${i}">${x[0]}</option>`:'').join('');$('pat').innerHTML=`${opt(25,26)}<optgroup label="Fast runs, Eric Johnson style">${opt(26,32)}</optgroup><optgroup label="Phrases">${opt(9,17)}</optgroup><optgroup label="Arpeggios">${opt(17,25)}</optgroup><optgroup label="Exercises">${opt(0,9)}</optgroup>`;$('pat').value=pr.p;
+const opt=(a,b)=>P.map((x,i)=>x&&i>=a&&i<b?`<option value="${i}">${x[0]}</option>`:'').join('');$('pat').innerHTML=`${opt(25,26)}<optgroup label="Fast runs, Eric Johnson style">${opt(26,32)}</optgroup><optgroup label="Lines">${opt(32,36)}</optgroup><optgroup label="Phrases">${opt(9,17)}</optgroup><optgroup label="Arpeggios">${opt(17,25)}</optgroup><optgroup label="Exercises">${opt(0,9)}</optgroup>`;$('pat').value=pr.p;
 $('tab').innerHTML=pr.seq.map((n,i)=>{const nm=nt(n.m%12,MJ(cur));return`<div data-i="${i}" class="${n.st?'st':''}">${[5,4,3,2,1,0].map(q=>`<span>${q===n.s?`<b>${n.f}</b>`:''}</span>`).join('')}<i>${nm}</i>${lab?`<i>${n.g}</i>`:''}</div>`}).join('');$('tab').scrollLeft=0;mark()};
 const ring=(c,n)=>{let e=$('neck').querySelector('.'+c);if(!e){$('neck').insertAdjacentHTML('beforeend',`<circle class="${c}" r="23"/>`);e=$('neck').querySelector('.'+c)}e.style.display=n?'':'none';if(n){e.setAttribute('cx',X(n.f));e.setAttribute('cy',Y(n.s))}};
 const mark=()=>{const q=pr.seq,n=pr.on&&q[pr.at];ring('curs',n);ring('nxt',n&&q[(pr.at+1)%q.length]);$('tab').querySelector('.cur')?.classList.remove('cur');if(!n)return;const c=$('tab').children[pr.at],b=$('tab');c.classList.add('cur');const x=c.offsetLeft-b.offsetLeft;if(x<b.scrollLeft+30||x>b.scrollLeft+b.clientWidth-90)b.scrollLeft=x-60};
@@ -246,7 +258,7 @@ const pluck=(q,w=0)=>{const m=q+K;audio();load(m);const s=ac.createBufferSource(
 // the audio clock moves in small steps, so the largest offset seen is the true one; that keeps the beat even
 let off=-1e9;const sync=()=>off=Math.max(off,ac.currentTime-performance.now()/1000);
 const EARLY=40; // ms: each step wakes a little early and sets its sound to the exact time
-const tick=()=>{const n=pr.seq[pr.at],u=60000/pr.bpm/pr.per,w=Math.max(ac.currentTime+.005,pr.due/1000+sync());pluck(n.m,w);if(pr.met&&pr.pos%pr.per===0)beatAt(w,pr.pos/pr.per);pr.pos++;mark();pr.due+=u;pr.t=setTimeout(()=>{pr.at=(pr.at+1)%pr.seq.length;if(!pr.at&&pr.ramp)setBpm(pr.bpm+3);tick()},Math.max(0,pr.due-performance.now()-EARLY))};
+const tick=()=>{const n=pr.seq[pr.at],u=60000/pr.bpm/pr.per,w=Math.max(ac.currentTime+.005,pr.due/1000+sync());if(!n.hold)pluck(n.m,w);if(pr.met&&pr.pos%pr.per===0)beatAt(w,pr.pos/pr.per);pr.pos++;mark();pr.due+=u;pr.t=setTimeout(()=>{pr.at=(pr.at+1)%pr.seq.length;if(!pr.at&&pr.ramp)setBpm(pr.bpm+3);tick()},Math.max(0,pr.due-performance.now()-EARLY))};
 const run=on=>{const was=!!pr.t;clearTimeout(pr.t);pr.t=null;if(was)hush();if(on){metFree(false);pr.pos=0;audio();for(const n of pr.seq)load(n.m+K);off=-1e9;pr.due=performance.now()+EARLY;tick()}else if(was&&pr.met)metFree(true);$('go').textContent=on?'■ Stop':'▶ Play'};
 const setDir=()=>document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===pr.dir));
 // compare: the same five positions for two scales, same frets left and right; a note only one of them has is coloured
