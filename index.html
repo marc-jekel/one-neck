@@ -43,8 +43,9 @@ nav button:hover{opacity:1;background:var(--s1)}nav button[aria-pressed=true]{op
 body.prac :is(#key,#pk,#hint,#five,#seven,#pan p){display:none!important}body.prac #neck .d.out{opacity:0!important}body.prac #neck .d.soft:not(.out){opacity:.22!important}body.prac #neck :is(.edge,.zone){display:none}
 .sl{pointer-events:none}body:not(.prac) .sl{display:none}.sl path{fill:none;stroke:var(--add);stroke-width:7;stroke-linecap:round}.sl text{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
 body:not(.chd) :is(#cr,#pre,#len,#hm),body.chd :is(#pat,#dir,#ramp){display:none!important}#len span{align-self:center;padding:0 8px 0 12px;font-weight:700;font-size:16px}
-#cr{display:grid;gap:12px;justify-items:center}#slots,#pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#ctl #slots button{min-width:104px;height:64px;border-radius:20px;font-size:24px;background:var(--s2);color:var(--ink)}#ctl #slots button.now{background:var(--ink);color:var(--bg)}#ctl #slots button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--add)}
-#ctl #pick button{min-width:62px;height:44px;border-radius:22px;padding:0 16px;font-size:17px;background:var(--s1);color:var(--ink)}#ctl #pick button:hover{background:var(--s3)}#ctl #pick button[aria-pressed=true]{background:var(--s3)}
+#cr{display:grid;gap:16px;justify-items:center}#pick{background:var(--s1);border-radius:20px;padding:10px 14px}#slots,#pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#ctl #slots button{min-width:104px;height:64px;border-radius:20px;font-size:24px;background:var(--s2);color:var(--ink)}#ctl #slots button{position:relative}#ctl #slots button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#slots button[aria-pressed=true]::after{content:'';position:absolute;left:50%;bottom:-17px;margin-left:-11px;border:11px solid transparent;border-top:0;border-bottom-color:var(--s1)}#ctl.play #slots button.now::before{content:'';position:absolute;left:14px;right:14px;top:-11px;height:5px;border-radius:3px;background:var(--add)}
+#ctl #pick button{min-width:62px;height:44px;border-radius:22px;padding:0 16px;font-size:17px;background:var(--bg);color:var(--ink)}#ctl #pick button:hover{background:var(--s3)}#ctl #pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body.chd #neck .d>rect{fill:var(--g)!important;rx:50%}body.chd #neck .d text{fill:var(--gt)!important}body.chd #neck .d.rt>rect{fill:var(--ink)!important}body.chd #neck .d.rt text{fill:var(--bg)!important}body.chd :is(#ptw,#neck .pb){display:none!important}
 .vo{fill:none;stroke:var(--ink);stroke-width:9;opacity:.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}body:not(.chd) .vo{display:none}
 @media(max-width:640px){#slots{gap:8px}#ctl #slots button{min-width:78px;padding:0 8px;font-size:20px}}
 .curs{fill:none;stroke:var(--ink);stroke-width:5;pointer-events:none}.nxt{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:4 4;opacity:.7;pointer-events:none}
@@ -77,7 +78,7 @@ text{font:700 14px system-ui,sans-serif;text-anchor:middle;dominant-baseline:cen
 <div id="cmp" hidden><div class="ch"><div><select id="ca" aria-label="Left scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1" selected>Minor</option><option value="3">Harmonic minor</option><option value="2">Major</option><option value="5">Harmonic major</option></select><p id="na"></p></div><div><select id="cc" aria-label="Right scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1">Minor</option><option value="3">Harmonic minor</option><option value="2" selected>Major</option><option value="5">Harmonic major</option></select><p id="nc"></p></div></div><div id="rows"></div></div>
 <div id="five"></div>
 <div id="seven" hidden></div>
-<footer>Updated <time id="upd" datetime="2026-12-30T08:16Z"></time></footer>
+<footer>Updated <time id="upd" datetime="2026-12-30T08:33Z"></time></footer>
 <script>
 {
 // lives through a change of key: settings, sound
@@ -236,7 +237,7 @@ const progr=(N,R,ns)=>{const c=CH(),at=m=>ns.findIndex(n=>n.m===m);let last=null
 const padNotes=q=>{const [a,t,f]=CH()[q][2],lo=40+(a+K-4+60)%12;return[lo,lo+(f-a+12)%12,lo+12,lo+12+(t-a+12)%12]};
 const holdNow=(i,w)=>padTo(pr.hold&&pr.on&&pr.p===36?padNotes(pr.prog[i]):null,w);
 // light the chord of place i: its notes stay, the rest of the scale fades, a line joins the three notes to hold
-const light=i=>{if(i===pr.lit)return;pr.lit=i;const t=CH()[pr.prog[i]][2],v=pr.seq.filter(n=>n.c===i).slice(0,3);D.forEach((d,j)=>G[j].classList.toggle('soft',G[j].style.opacity==='1'&&!t.includes((d.pc+isUp(d.pc,cur))%12)));
+const light=i=>{if(i===pr.lit)return;pr.lit=i;const t=CH()[pr.prog[i]][2],v=pr.seq.filter(n=>n.c===i).slice(0,3);D.forEach((d,j)=>{const q=(d.pc+isUp(d.pc,cur))%12;G[j].classList.toggle('soft',G[j].style.opacity==='1'&&!t.includes(q));G[j].classList.toggle('rt',q===t[0])});
 $('neck').querySelector('.vo')?.remove();G[0].insertAdjacentHTML('beforebegin',`<path class="vo" d="M${v.map(n=>X(n.f)+' '+Y(n.s)).join('L')}"/>`);[...$('slots').children].forEach((b,j)=>b.classList.toggle('now',j===i))};
 const drawChords=()=>{const c=CH(),names=l=>l.map(q=>c[q][0]).join(' '),l=PROG[cur],mine=l.findIndex(x=>x.join()===pr.prog.join());
 $('slots').innerHTML=pr.prog.map((q,i)=>`<button data-i="${i}" aria-pressed="${i===pr.slot}">${c[q][0]}</button>`).join('');$('pick').innerHTML=c.map((x,q)=>x?`<button data-q="${q}" aria-pressed="${q===pr.prog[pr.slot]}">${x[0]}</button>`:'').join('');
@@ -290,7 +291,7 @@ const pluck=(q,w=0,ring=false)=>{const m=q+K;audio();load(m);const s=ac.createBu
 let off=-1e9;const sync=()=>off=Math.max(off,ac.currentTime-performance.now()/1000);
 const EARLY=40; // ms: each step wakes a little early and sets its sound to the exact time
 const tick=()=>{const n=pr.seq[pr.at],u=60000/pr.bpm/pr.per,w=Math.max(ac.currentTime+.005,pr.due/1000+sync());if(!n.hold)pluck(n.m,w,(pr.p===34||pr.p===36)&&!n.st);if(pr.p===36)holdNow(n.c,w);if(pr.met&&pr.pos%pr.per===0)beatAt(w,pr.pos/pr.per);pr.pos++;mark();pr.due+=u;pr.t=setTimeout(()=>{pr.at=(pr.at+1)%pr.seq.length;if(!pr.at&&pr.ramp)setBpm(pr.bpm+3);tick()},Math.max(0,pr.due-performance.now()-EARLY))};
-const run=on=>{const was=!!pr.t;clearTimeout(pr.t);pr.t=null;if(was)hush();if(on){metFree(false);pr.pos=0;audio();for(const n of pr.seq)load(n.m+K);off=-1e9;pr.due=performance.now()+EARLY;tick()}else if(was&&pr.met)metFree(true);$('go').textContent=on?'■ Stop':'▶ Play'};
+const run=on=>{const was=!!pr.t;clearTimeout(pr.t);pr.t=null;if(was)hush();if(on){metFree(false);pr.pos=0;audio();for(const n of pr.seq)load(n.m+K);off=-1e9;pr.due=performance.now()+EARLY;tick()}else if(was&&pr.met)metFree(true);$('go').textContent=on?'■ Stop':'▶ Play';$('ctl').classList.toggle('play',on);if(was&&!on&&pr.on&&pr.p===36)goSlot(pr.slot)};
 let before=null,setSelLater=null;
 const setDir=()=>document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===pr.dir));
 // compare: the same five positions for two scales, same frets left and right; a note only one of them has is coloured
@@ -310,7 +311,7 @@ let small=innerWidth<700;addEventListener('resize',()=>{if(innerWidth<700!==smal
 const compare=on=>{if(on&&pr.on)practice(false);cmp.on=on;$('cb').setAttribute('aria-pressed',on);$('cmp').hidden=!on;document.body.classList.toggle('cmp',on);if(on){cmp.w=way===1?1:cmp.w;drawCmp()}else show(cur)};
 const practice=(on,chd=false)=>{if(on&&cmp.on)compare(false);if(chd!==(pr.p===36)||!on)run(false);
 if(on&&chd&&pr.p!==36){pr.keep=pr.p;pr.p=36;if(pr.keep===29&&before){setSelLater=before;before=null}}else if((!on||!chd)&&pr.p===36)pr.p=pr.keep;
-pr.on=on;chd=on&&chd;document.body.classList.toggle('chd',chd);if(!chd){padTo(null);G.forEach(g=>g.classList.remove('soft'))}$('cdb').setAttribute('aria-pressed',chd);$('pr').setAttribute('aria-pressed',on&&!chd);if(setSelLater){sels=setSelLater;setSelLater=null;setSel(sels)}$('pan').hidden=!on;document.body.classList.toggle('prac',on);if(!on)run(false);if(on&&sel<0){auto=true;pickShape(HOME)}else if(!on&&auto&&!lab){auto=false;pickShape(-1)}else show(cur);mark()};
+pr.on=on;chd=on&&chd;document.body.classList.toggle('chd',chd);if(!chd){padTo(null);G.forEach(g=>g.classList.remove('soft','rt'))}$('cdb').setAttribute('aria-pressed',chd);$('pr').setAttribute('aria-pressed',on&&!chd);if(setSelLater){sels=setSelLater;setSelLater=null;setSel(sels)}$('pan').hidden=!on;document.body.classList.toggle('prac',on);if(!on)run(false);if(on&&sel<0){auto=true;pickShape(HOME)}else if(!on&&auto&&!lab){auto=false;pickShape(-1)}else show(cur);mark()};
 $('ptw').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=cmp.on?cmp.w:wv(cur),v=+b.dataset.v;pts[w]=v;if(!cmp.on&&!w&&pts[0]&&sel<0){auto=false;pickShape(HOME)}else show(cur);if(cmp.on)drawCmp()};
 $('cb').onclick=()=>compare(!cmp.on);$('ca').onchange=e=>{cmp.a=+e.target.value;drawCmp()};$('cc').onchange=e=>{cmp.c=+e.target.value;drawCmp()};
 $('pr').onclick=()=>practice(!pr.on||pr.p===36);$('cdb').onclick=()=>practice(!pr.on||pr.p!==36,true);
