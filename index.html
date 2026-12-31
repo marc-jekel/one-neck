@@ -84,12 +84,13 @@ text{font:700 14px system-ui,sans-serif;text-anchor:middle;dominant-baseline:cen
 <div id="cmp" hidden><div class="ch"><div><select id="ca" aria-label="Left scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1" selected>Minor</option><option value="7">Dorian</option><option value="3">Harmonic minor</option><option value="8">Hungarian minor</option><option value="2">Major</option><option value="5">Harmonic major</option></select><p id="na"></p></div><div><select id="cc" aria-label="Right scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1">Minor</option><option value="7">Dorian</option><option value="3">Harmonic minor</option><option value="8">Hungarian minor</option><option value="2" selected>Major</option><option value="5">Harmonic major</option></select><p id="nc"></p></div></div><div id="rows"></div></div>
 <div id="five"></div>
 <div id="seven" hidden></div>
-<footer>Updated <time id="upd" datetime="2026-12-31T09:59Z"></time></footer>
+<footer>Updated <time id="upd" datetime="2026-12-31T10:05Z"></time></footer>
 <script>
 {
 // lives through a change of key: settings, sound
 const PR={on:false,p:25,bpm:60,vol:80,cv:80,dir:2,bar:4,met:false,ramp:false,echo:false,prog:null,slot:0,len:2,lit:-1,keep:25,hold:false,dron:false,dq:0,alt:false,al:[],own:false,every:4,di:0,hv:60,tune:0,due:0,pos:0,at:0,seq:[],t:null},CMP={on:false,a:1,c:2,w:0},PTS=[0,1];
-let ac,out,cout,wet,last,bufs={},APP=null;
+// everything runs through one limiter, so notes, chord and click together never clip; the gain after it takes back its boost
+let ac,main,out,cout,wet,last,bufs={},APP=null;
 // K = semitones above A. Inside, every scale is an A scale on a neck that is tuned K lower; shapes sit K frets higher
 const boot=(K,state)=>{PR.on=CMP.on=false;const life=new AbortController(),{signal}=life;
 const $=i=>document.getElementById(i),O=[40,45,50,55,59,64].map(x=>x-K),F=18,FM=22,fw=58,X=f=>f?46+(f-.5)*fw+16:26,Y=s=>64+(5-s)*44;
@@ -266,7 +267,7 @@ const turn=()=>{const q=heldNow(),n=CH()[q][0];$('hn').textContent=n;$('hb').cla
 // while a chord is held, black on the neck and a ring in the tab mark its root
 const roots=()=>{if(pr.on&&pr.p===36){document.body.classList.remove('dr');return}const r=pr.dron?CH()[heldNow()]?.[2][0]??-1:-1;document.body.classList.toggle('dr',r>=0);D.forEach((d,j)=>G[j].classList.toggle('rt',(d.pc+isUp(d.pc,cur))%12===r));if(pr.on)document.querySelectorAll('#tab div[data-i]').forEach(e=>e.classList.toggle('ro',pr.seq[e.dataset.i].m%12===r))};
 // a click on a chord lets it ring once
-const taste=q=>padNotes(q).forEach((m,j)=>pluck(m-K-PR.tune,ac.currentTime+.02+j*.045,j>0));
+const taste=q=>padNotes(q).forEach((m,j)=>pluck(m-K-PR.tune,ac.currentTime+.02+j*.045,j>0,.26));
 // called on every beat of the clock
 const chordBeat=(w,i)=>{if(!pr.dron||!pr.alt||i%pr.every)return;pr.di=i/pr.every%pr.al.length;holdNow(0,w);setTimeout(()=>APP.turn(),Math.max(0,(w-ac.currentTime)*1000))};
 $('hc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=+b.dataset.q;if(pr.alt){pr.own=true;const l=pr.al,at=l.indexOf(q);if(at<0)l.push(q);else if(l.length>2){l.splice(at,1);if(at<pr.di)pr.di--;pr.di%=l.length}}else pr.dq=q;audio();drone();if(pr.alt||!pr.dron)taste(q);$('hc').querySelector(`[data-q="${q}"]`).focus({focusVisible:false})};
@@ -323,7 +324,7 @@ const mark=()=>{const q=pr.seq,n=pr.on&&q[pr.at];ring('curs',n);ring('nxt',n&&q[
 const tone=(m,R)=>{const f0=440*2**((m-69)/12),len=Math.floor(R*2.6),d=new Float32Array(len);for(let n=1;n<=9;n++){const f=f0*n*Math.sqrt(1+.00006*n*n);if(f>5000)break;const w=2*Math.PI*f/R,k=2*Math.cos(w),dec=Math.exp(-(1.1+.75*(n-1)+f/1400)/R);let a=Math.abs(Math.sin(n*Math.PI*.29))/n**1.55,y1=-Math.sin(w),y2=-Math.sin(2*w);for(let i=0;i<len;i++){const y=k*y1-y2;y2=y1;y1=y;d[i]+=a*y;a*=dec}}
 let pk=0;const at=R*.006,rel=R*.3;for(let i=0;i<len;i++){if(i<at)d[i]*=.5-.5*Math.cos(Math.PI*i/at);if(i>len-rel)d[i]*=(len-i)/rel;pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<len;i++)d[i]*=.85/pk;return d};
 const load=m=>{if(!bufs[m]){const d=tone(m,ac.sampleRate);bufs[m]=ac.createBuffer(1,d.length,ac.sampleRate);bufs[m].copyToChannel(d,0)}};
-const pluck=(q,w=0,ring=false)=>{const m=q+K+PR.tune;audio();load(m);const s=ac.createBufferSource(),g=ac.createGain(),t=w||ac.currentTime;if(!ring){(last||[]).forEach(x=>x.gain.setTargetAtTime(0,t,.05));last=[]}s.buffer=bufs[m];g.gain.value=pr.p===36||pr.p===34?.5:.8;s.connect(g).connect(out);s.start(t);(last||=[]).push(g)};
+const pluck=(q,w=0,ring=false,lv=0)=>{const m=q+K+PR.tune;audio();load(m);const s=ac.createBufferSource(),g=ac.createGain(),t=w||ac.currentTime;if(!ring){(last||[]).forEach(x=>x.gain.setTargetAtTime(0,t,.05));last=[]}s.buffer=bufs[m];g.gain.value=lv||(pr.p===36||pr.p===34?.5:.8);s.connect(g).connect(out);s.start(t);(last||=[]).push(g)};
 // the audio clock moves in small steps, so the largest offset seen is the true one; that keeps the beat even
 let off=-1e9;const sync=()=>off=Math.max(off,ac.currentTime-performance.now()/1000);
 const EARLY=40; // ms: each step wakes a little early and sets its sound to the exact time
@@ -367,14 +368,14 @@ document.querySelectorAll('#keys [data-k]').forEach(b=>b.setAttribute('aria-pres
 APP={snap,run,turn,chordBeat,ping:()=>{if(pr.dron)return holdNow(0);if(pr.t)return;if(pr.hold&&pr.on&&pr.p===36)holdNow(Math.max(0,pr.lit));else pluck(O[0]+5)},end:()=>life.abort()};
 if(state)restore(state);else $('sc').scrollLeft=170;ready=true;drone();
 };
-const audio=()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);cout=ac.createGain();cout.connect(ac.destination);const d=ac.createDelay(1),fb=ac.createGain(),lp=ac.createBiquadFilter();wet=ac.createGain();wet.gain.value=0;d.delayTime.value=.36;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=1800;out.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(ac.destination)}if(ac.state!=='running')ac.resume();out.gain.value=(PR.vol/100)**2;cout.gain.value=1.5*(PR.cv/100)**2;wet.gain.setTargetAtTime(PR.echo?.42:0,ac.currentTime,.03)};
+const audio=()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();main=ac.createDynamicsCompressor();main.threshold.value=-8;main.knee.value=6;main.ratio.value=20;main.attack.value=.002;main.release.value=.15;{const g=ac.createGain();g.gain.value=.59;main.connect(g).connect(ac.destination)}out=ac.createGain();out.connect(main);cout=ac.createGain();cout.connect(main);const d=ac.createDelay(1),fb=ac.createGain(),lp=ac.createBiquadFilter();wet=ac.createGain();wet.gain.value=0;d.delayTime.value=.36;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=1800;out.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(main)}if(ac.state!=='running')ac.resume();out.gain.value=(PR.vol/100)**2;cout.gain.value=1.5*(PR.cv/100)**2;wet.gain.setTargetAtTime(PR.echo?.42:0,ac.currentTime,.03)};
 // the click has its own level, so the notes can be turned down and the beat stays
 let clicks=[];const click=(w,hi)=>{const o=ac.createOscillator(),g=ac.createGain(),t=w;o.type='sine';o.frequency.value=hi?620:440;o.frequency.setValueAtTime(hi?620:440,t);o.frequency.exponentialRampToValueAtTime(hi?430:310,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(hi?.5:.36,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.075);o.connect(g).connect(cout);o.start(t);o.stop(t+.09);clicks=clicks.filter(c=>c[1]>ac.currentTime);clicks.push([g,t+.09])};
 const hush=()=>{for(const[g]of clicks)g.disconnect();clicks=[]};
 // held chord: soft, slow and low, so there is something to play over. A new chord fades in while the old one fades out
 let pad=null;const padTo=(ms,w=0)=>{if(!ac)return;const t=Math.max(w,ac.currentTime),key=ms?.join();if(pad&&key===pad.key)return;
 if(pad){const o=pad;o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,.18);o.os.forEach(x=>x.stop(t+1.6));pad=null}
-if(!ms)return;const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=850;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(.5*(PR.hv/100)**2,t,.16);f.connect(g).connect(ac.destination);
+if(!ms)return;const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=850;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(.5*(PR.hv/100)**2,t,.16);f.connect(g).connect(main);
 const os=ms.flatMap((m,i)=>[-4,4].map(c=>{const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=440*2**((m-69)/12);o.detune.value=c;v.gain.value=i?.11:.17;o.connect(v).connect(f);o.start(t);return o}));pad={g,os,key}};
 // tuning: how far the guitar is from standard, in semitones. Only the sound moves; frets, shapes and names stay as you play them
 const setTune=(v,ping)=>{PR.tune=Math.max(-7,Math.min(5,v|0));const n=['E','F','F♯','G','G♯','A','B♭','B','C','C♯','D','E♭'][(PR.tune+12)%12],t=PR.tune,h=Math.abs(t);
