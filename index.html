@@ -84,7 +84,7 @@ text{font:700 14px system-ui,sans-serif;text-anchor:middle;dominant-baseline:cen
 <div id="cmp" hidden><div class="ch"><div><select id="ca" aria-label="Left scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1" selected>Minor</option><option value="7">Dorian</option><option value="3">Harmonic minor</option><option value="8">Hungarian minor</option><option value="2">Major</option><option value="5">Harmonic major</option></select><p id="na"></p></div><div><select id="cc" aria-label="Right scale"><option value="0">Pentatonic</option><option value="4">Blues</option><option value="6">Pentatonic + 9</option><option value="1">Minor</option><option value="7">Dorian</option><option value="3">Harmonic minor</option><option value="8">Hungarian minor</option><option value="2" selected>Major</option><option value="5">Harmonic major</option></select><p id="nc"></p></div></div><div id="rows"></div></div>
 <div id="five"></div>
 <div id="seven" hidden></div>
-<footer>Updated <time id="upd" datetime="2026-12-31T10:05Z"></time></footer>
+<footer>Updated <time id="upd" datetime="2027-01-01T17:12Z"></time></footer>
 <script>
 {
 // lives through a change of key: settings, sound
@@ -293,6 +293,15 @@ const qa=(N,R)=>{const g=R.filter(i=>i+4<N).map(i=>[i,i+1,i+2,i+4]).flatMap(q=>{
 const pedal=(N,R)=>{const a=R[0],b=R[R.length-1],e=R.find(i=>i>a)??N-1,c=R.filter(i=>i<b).pop()??0,u=[],w=[];for(let i=a+1;i<=e;i++)u.push([a,i]);for(let i=b-1;i>=c;i--)w.push([b,i]);return[u,w]};
 const circle=(N,R)=>{let i=R.find(i=>i>=3&&i+7<N),q=[0,3,-1,2,-2,1,-3,0];if(i===undefined){i=R.find(i=>i>=6&&i+4<N);q=[0,-4,-1,-5,-2,-6,-3,0]}if(i===undefined)return null;const f=o=>q.map(x=>o.map(y=>i+x+y));return[f([0,2,4,2]),f([4,2,0,2])]};
 const route=raw=>{const P=[];for(const n of raw)P.length&&P[P.length-1][0].m===n.m?P[P.length-1].push(n):P.push([n]);let B=P[0].map(n=>({n,c:0,p:null}));for(const o of P.slice(1))B=o.map(n=>{const b=B.map(q=>({q,c:q.c+Math.abs(n.f-q.n.f)+Math.abs(n.s-q.n.s)*.1})).reduce((x,y)=>y.c<x.c?y:x);return{n,c:b.c,p:b.q}});let e=B.reduce((x,y)=>y.c<x.c?y:x);const out=[];for(;e;e=e.p)out.unshift(e.n);return out};
+// Fingers for lines that leap across strings. The scale shape gives each note the finger it has when played step by step;
+// in a leap that can ask one finger for two frets at once. This looks at every note with the two before it, keeps the
+// shape's finger where the hand allows it and otherwise takes the one that keeps the hand still.
+const pairCost=(a,x,b,y)=>{const d=b.f-a.f,e=y-x;if(!a.f||!b.f)return 0;if(a.s===b.s){if(!d)return e?6:0;if(!e)return Math.abs(d)>3?6:2.5+Math.abs(d)*.2;if(d>0!==e>0)return 9}
+else{if(!e)return d?9:x===1?.5:1.2;if(!d)return e>0===b.s>a.s?.2+.3*(Math.abs(e)-1):1.5;if(d>0!==e>0)return 9}
+const w=Math.abs(d)-Math.abs(e);return w<0?-w*.8:[0,.4,2.2,5][w]??9};
+const refinger=q=>{const n=q.length,c=i=>q[i].f?[1,2,3,4]:[0],own=(i,g)=>q[i].f&&g!==q[i].g?.35:0;if(n<3)return;let st=new Map();for(const a of c(0))for(const b of c(1))st.set(a*5+b,{v:own(0,a)+own(1,b)+pairCost(q[0],a,q[1],b),p:null,g:a,b});
+for(let i=2;i<n;i++){const nx=new Map();for(const t of st.values())for(const g of c(i)){const v=t.v+own(i,g)+pairCost(q[i-1],t.b,q[i],g)+(q[i].st||q[i-1].st?.3:.8)*Math.min(5,pairCost(q[i-2],t.g,q[i],g)),k=t.b*5+g,o=nx.get(k);if(!o||v<o.v-1e-9)nx.set(k,{v,p:t,g:t.b,b:g})}st=nx}
+let t=[...st.values()].reduce((a,b)=>b.v<a.v-1e-9?b:a);for(let i=n-1;i>1;i--){q[i].g=t.b;t=t.p}q[1].g=t.b;q[0].g=t.g};
 const build=()=>{if(pr.p===36){const c=CH();if(!pr.prog||pr.prog.some(q=>!c[q]))pr.prog=[...PROG[cur][0]];pr.slot=Math.min(pr.slot,pr.prog.length-1)}$('neck').querySelectorAll('.sl').forEach(e=>e.remove());
 if(pr.p===29){if(is3(cur))pr.p=26;else{const l=[...sels].sort((a,b)=>a-b);if(l.length<2||l.some((x,i)=>i&&x!==l[i-1]+1)){const n=Math.min(l[0]??HOME,Z.length-3);auto=false;setSel([n,n+1,n+2]);return}}}
 const map=is3(cur)?WN(cur)[s3].map:sel<0?members(HOME,cur):chosen(cur),many=!is3(cur)&&sels.length>1,go=!is3(cur)&&(pr.p===29||many&&pr.p!==36),raw=[...map].map(([k,g])=>{const [a,f]=k.split('-').map(Number);return{s:a,f,g,m:O[a]+f}}).sort((a,b)=>a.m-b.m||a.f-b.f),ns=go?travel(pr.p===29?99:20):route(pr.raw=raw),N=ns.length,R=ns.flatMap((n,i)=>n.m%12===9?[i]:[]),P=PAT();
@@ -301,12 +310,17 @@ if(typeof st==='function')[up,down]=st(N,R,ns,zig);else{const top=Math.max(...st
 const all=[up,down,[...up,...(plain?down.map(g=>g.slice(1,-1)):ch?down.map(g=>g.slice(1)):down)]][pr.p===36?0:pr.dir];
 // phrases come to rest on the nearest A
 if(line){const g=all[all.length-1],e=g[g.length-1],H=ch?ns.flatMap((n,i)=>n.m%12===ch[0]?[i]:[]):R,a=H.reduce((q,i)=>Math.abs(i-e)<Math.abs(q-e)?i:q);if(a!==e)all.push([a])}
-if(go)D.forEach((d,i)=>{const f=d.f+isUp(d.pc,cur),n=ns.find(n=>n.s===d.s&&n.f===f);if(n)tell(G[i],nt((d.pc+isUp(d.pc,cur))%12,NF(cur)),n.g)});
-let held=0;pr.seq=all.flatMap(g=>g.map((x,j)=>x==='h'?{...ns[held],hold:true}:{...ns[held=x],st:j===0}));if(pr.p===36){pr.seq.forEach((n,i)=>n.c=Math.floor(i/(pr.len*2)));if(many)for(let i=0;i<pr.seq.length;i+=pr.len*2){const g=pr.seq.slice(i,i+pr.len*2),l=grip(g.slice(0,3).map(n=>n.m)).l;g.forEach(n=>{const o=l.find(o=>o.m===n.m);if(o)Object.assign(n,o)})}drawChords()}pr.lit=-1;pr.per=beat||(Array.isArray(st)&&st.length===3&&!line?3:2);pr.at=0;
+let held=0;pr.seq=all.flatMap(g=>g.map((x,j)=>x==='h'?{...ns[held],hold:true}:{...ns[held=x],st:j===0}));if(pr.p===36){pr.seq.forEach((n,i)=>n.c=Math.floor(i/(pr.len*2)));if(many)for(let i=0;i<pr.seq.length;i+=pr.len*2){const g=pr.seq.slice(i,i+pr.len*2),l=grip(g.slice(0,3).map(n=>n.m)).l;g.forEach(n=>{const o=l.find(o=>o.m===n.m);if(o)Object.assign(n,o)})}drawChords()}pr.rf=leaps(pr.p)&&clash(pr.seq);if(pr.rf)refinger(pr.seq);if(lab){spots=new Map(D.flatMap((d,i)=>gone(d.pc,cur)?[]:[[d.s+'-'+(d.f+isUp(d.pc,cur)),[i,(d.pc+isUp(d.pc,cur))%12]]]));raw.forEach(say);if(go)ns.forEach(say);if(pr.rf)[...pr.seq].reverse().forEach(say)}pr.lit=-1;pr.per=beat||(Array.isArray(st)&&st.length===3&&!line?3:2);pr.at=0;
 D.forEach((d,i)=>G[i].classList.toggle('soft',G[i].style.opacity==='1'&&(go&&!ns.some(n=>n.s===d.s&&n.f===d.f+isUp(d.pc,cur))||!!ch&&!ch.includes((d.pc+isUp(d.pc,cur))%12))));
 const opt=(a,b)=>P.map((x,i)=>x&&i>=a&&i<b?`<option value="${i}">${x[0]}</option>`:'').join('');$('pat').innerHTML=`${opt(25,26)}<optgroup label="Fast runs, Eric Johnson style">${opt(26,32)}</optgroup><optgroup label="Lines">${opt(32,36)}${opt(37,38)}</optgroup><optgroup label="Phrases">${opt(9,17)}</optgroup><optgroup label="Arpeggios">${opt(17,25)}</optgroup><optgroup label="Exercises">${opt(0,9)}</optgroup>`;$('pat').value=pr.p;
 if(go){const seen=new Set();pr.seq.forEach((n,i)=>{const o=pr.seq[i+1];if(!slid(n,o))return;const [l,h]=[n.f,o.f].sort((a,b)=>a-b),k=[n.s,l,h].join();if(seen.has(k))return;seen.add(k);const a=X(l)+20,b=X(h)-20,y=Y(n.s);$('neck').insertAdjacentHTML('beforeend',`<g class="sl"><path d="M${a} ${y}H${b}"/><text x="${(a+b)/2}" y="${y-13}">slide</text></g>`)})}
 drawTab();roots();mark()};
+// two notes in a row on different strings that the hand cannot finger that way
+const clash=q=>q.some((n,i)=>{const o=q[i+1];return o&&n.f&&o.f&&n.s!==o.s&&(o.f>n.f?o.g<=n.g:o.f<n.f?o.g>=n.g:o.g!==n.g&&o.g>n.g!==o.s>n.s)});
+// patterns that leap across strings; runs keep the fingers of the scale shape
+const leaps=p=>p<4||[6,7,8,10,12].includes(p)||p>14&&p<25||[28,30,33,34,36].includes(p);
+// write the finger of a note on its dot
+let spots=new Map();const say=n=>{const x=spots.get(n.s+'-'+n.f);if(x)tell(G[x[0]],nt(x[1],NF(cur)),n.g)};
 // the same finger moves to another fret of the same string
 const slid=(n,o)=>o&&!o.hold&&!n.hold&&n.s===o.s&&n.f!==o.f&&n.g>0&&n.g===o.g;
 const ring=(c,n)=>{let e=$('neck').querySelector('.'+c);if(!e){$('neck').insertAdjacentHTML('beforeend',`<circle class="${c}" r="23"/>`);e=$('neck').querySelector('.'+c)}e.style.display=n?'':'none';if(n){e.setAttribute('cx',X(n.f));e.setAttribute('cy',Y(n.s))}};
@@ -319,7 +333,7 @@ const rows=[],W=$('pan').clientWidth-32;let used=1e9;for(const b of out){const w
 const cell=(i,hide,end)=>{const n=q[i],o=q[i+1],sl=!end&&slid(n,o)?`<svg class="ts" viewBox="0 0 12 22" aria-label="slide"><path d="${o.f>n.f?'M2 17L10 5':'M2 5L10 17'}"/></svg>`:'';return`<div data-i="${i}" class="${hide||n.hold?'hd':n.st?'st':''}">${[5,4,3,2,1,0].map(t=>`<span>${t===n.s?`<b>${n.f}</b>${sl}`:''}</span>`).join('')}<i>${nt(n.m%12,NF(cur))}</i>${lab?`<i>${n.g}</i>`:''}${q[i+1]?.hold&&!n.hold?'<small>hold</small>':''}</div>`};
 $('tab').innerHTML=rows.map(r=>`<article><aside aria-hidden="true">${[...'eBGDAE'].map(x=>`<span>${x}</span>`).join('')}</aside>${r.map(b=>{const nm=pr.p===36?CH()[pr.prog[q[b.g[0]].c]][0]:'';return`<section>${nm||b.x>1?`<em>${nm}${b.x>1?`<u>×${b.x}</u>`:''}</em>`:''}${b.g.map((i,j)=>cell(i,false,b.x>1&&j===b.g.length-1)).join('')}${b.more.map(i=>cell(i,true)).join('')}</section>`}).join('')}</article>`).join('')};
 addEventListener('resize',()=>{if(pr.on){drawTab();roots();mark()}},{signal});
-const mark=()=>{const q=pr.seq,n=pr.on&&q[pr.at];ring('curs',n);ring('nxt',n&&q[(pr.at+1)%q.length]);if(n&&pr.p===36)light(n.c);$('tab').querySelector('.cur')?.classList.remove('cur');if(!n)return;$('tab').querySelector(`[data-i="${rep[pr.at]}"]`)?.classList.add('cur')};
+const mark=()=>{const q=pr.seq,n=pr.on&&q[pr.at];ring('curs',n);ring('nxt',n&&q[(pr.at+1)%q.length]);if(n&&pr.rf&&lab){if(pr.p===36)pr.seq.filter(x=>x.c===n.c).forEach(say);else{say(q[(pr.at+1)%q.length]);say(n)}}if(n&&pr.p===36)light(n.c);$('tab').querySelector('.cur')?.classList.remove('cur');if(!n)return;$('tab').querySelector(`[data-i="${rep[pr.at]}"]`)?.classList.add('cur')};
 // warm plucked tone: a few soft overtones that fade faster the higher they are; a new note damps the last one
 const tone=(m,R)=>{const f0=440*2**((m-69)/12),len=Math.floor(R*2.6),d=new Float32Array(len);for(let n=1;n<=9;n++){const f=f0*n*Math.sqrt(1+.00006*n*n);if(f>5000)break;const w=2*Math.PI*f/R,k=2*Math.cos(w),dec=Math.exp(-(1.1+.75*(n-1)+f/1400)/R);let a=Math.abs(Math.sin(n*Math.PI*.29))/n**1.55,y1=-Math.sin(w),y2=-Math.sin(2*w);for(let i=0;i<len;i++){const y=k*y1-y2;y2=y1;y1=y;d[i]+=a*y;a*=dec}}
 let pk=0;const at=R*.006,rel=R*.3;for(let i=0;i<len;i++){if(i<at)d[i]*=.5-.5*Math.cos(Math.PI*i/at);if(i>len-rel)d[i]*=(len-i)/rel;pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<len;i++)d[i]*=.85/pk;return d};
